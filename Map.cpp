@@ -296,7 +296,7 @@ void Map::prepareSearch() {
 }
 
 // depth first search, uses a stack of unfinished routes and checks every route from the first row to the last row
-routeResult Map::dfs(nodeType target, bool maximize) {
+routeResult Map::searchAll {
 	routeResult best;
 	best.count = -1;
 	best.explored = 0;
@@ -315,14 +315,14 @@ routeResult Map::dfs(nodeType target, bool maximize) {
 		toVisit.pop();
 		int node = current.route.back();
 
-		if (rowOf.at(node) == lastRow) { // reached the end of the map
+		if (rowOf.at(node) == lastRow) { 
 			checkRoute(best, current.route, current.count, maximize);
 			continue;
 		}
 
-		for (int i = (int)nextNodes.at(node).size() - 1; i >= 0; i--) { // backwards so the smallest ID is on top of the stack
+		for (int i = (int)nextNodes.at(node).size() - 1; i >= 0; i--) { 
 			int next = nextNodes.at(node).at(i);
-			if (rowOf.at(next) <= rowOf.at(node)) { // edges only go up
+			if (rowOf.at(next) <= rowOf.at(node)) { 
 				continue;
 			}
 			partialRoute extended = current;
@@ -357,14 +357,14 @@ routeResult Map::bfs(nodeType target, bool maximize) {
 		toVisit.pop();
 		int node = current.route.back();
 
-		if (rowOf.at(node) == lastRow) { // reached the end of the map
+		if (rowOf.at(node) == lastRow) {
 			checkRoute(best, current.route, current.count, maximize);
 			continue;
 		}
 
 		for (int i = 0; i < (int)nextNodes.at(node).size(); i++) {
 			int next = nextNodes.at(node).at(i);
-			if (rowOf.at(next) <= rowOf.at(node)) { // edges only go up
+			if (rowOf.at(next) <= rowOf.at(node)) { 
 				continue;
 			}
 			partialRoute extended = current;
@@ -395,7 +395,7 @@ void Map::searchObjective(int which) {
 	prepareSearch();
 
 	routeResult dfsResult, bfsResult;
-	volatile int sink = 0; // so the compiler doesn't skip the repeated searches
+	volatile int sink = 0; 
 
 	auto start = std::chrono::steady_clock::now();
 	for (int run = 0; run < SEARCH_RUNS; run++) {
