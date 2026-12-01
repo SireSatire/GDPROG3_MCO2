@@ -22,57 +22,47 @@ Map::Map() {
 			grid[i][j] = Node();
 		}
 	}
+	std::vector<Node> temp; 
 
-	//then determines location of nodes and their connections
-
-	std::vector<Node> temp; // first element of this vector is the head of the list
-
-	for (int i = 0; i < rand() % 2 + 3; i++) { //making enemy nodes for first row
+	for (int i = 0; i < rand() % 2 + 3; i++) { 
 		while (!grid[0][random].isEmpty()) { 
 			random = rand() % 12;
 		}
 		grid[0][random] = Node(nodeAmount, Enemy);
 
-		temp.push_back(grid[0][random]); // creates temporary vector representing linked list
-		adjList.push_back(temp);// adds it to the vector of linked lists
-		temp.clear(); // removes it for the next one
+		temp.push_back(grid[0][random]);
+		adjList.push_back(temp);
+		temp.clear();
 		nodeAmount++;
 	}
-
-	for (int i = 1; i < 7; i++) { // generates connections for every row between the start and end
-
-		for (int j = 0; j < 12; j++) { // finds every node on the row above
+	for (int i = 1; i < 7; i++) {
+		for (int j = 0; j < 12; j++) { 
 			if (!grid[i - 1][j].isEmpty()) { 
-				random = rand() % 3 + j - 1;// picks a random grid space within 1 space from both sides
+				random = rand() % 3 + j - 1;
 				grid[i - 1][j].connect();
-				for (int connect = 0; connect < rand() % 3 + 1; connect++) { // and adds up to 3 connections to them, in adjacent columns
-					
-					
-					random += connect; //iterates through every adjacent column
-					if (random > j + 1 || random >= 12) { //edge cases for leftmost and rightmost column
+				for (int connect = 0; connect < rand() % 3 + 1; connect++) {
+					random += connect; 
+					if (random > j + 1 || random >= 12) { 
 						random = j - 1;
 					}
 					if (random < 0) {
 						random = 0;
 						connect++;
 					}
-					
-
-					if (grid[i][random].isEmpty()) { //creates new node and connection if randomly selected grid space is empty
+					if (grid[i][random].isEmpty()) { 
 						grid[i][random] = Node(nodeAmount);
 						while ((grid[i - 1][j].getType() == Treasure || grid[i - 1][j].getType() == Rest || grid[i - 1][j].getType() == Merchant) && grid[i][random].getType() == grid[i - 1][j].getType()) {
-							//makes sure that treasure, rest, and merchant nodes can't be connected to another of its type
+							
 							grid[i][random] = Node(nodeAmount);
 						}
-
-						adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]); // adds the new connection to the "linked list"
+						adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]); 
 						temp.push_back(grid[i][random]);
 						grid[i][random].connect();
 						adjList.push_back(temp);
 						temp.clear();
 						nodeAmount++;
 					}
-					else { // otherwise create new connection to existing node, if valid
+					else {
 						if ((!grid[i - 1][j - 1].isEmpty() && grid[i][j - 1].isConnected() && i > 0) || (!grid[i - 1][j + 1].isEmpty() && grid[i][j + 1].isConnected() && i < 11) ||
 							(grid[i - 1][j].getType() == Treasure || grid[i - 1][j].getType() == Rest || grid[i - 1][j].getType() == Merchant) && grid[i][random].getType() == grid[i - 1][j].getType()) {
 							//makes sure there are no intersecting edges or consecutive treasure, rest, and merchant nodes
