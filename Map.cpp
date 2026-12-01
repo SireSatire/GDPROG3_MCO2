@@ -49,7 +49,7 @@ Map::Map() {
 					
 					
 					random += connect; //iterates through every adjacent column
-					if (random > j + 1 || random >= 12) {
+					if (random > j + 1 || random >= 12) { //edge cases for leftmost and rightmost column
 						random = j - 1;
 					}
 					if (random < 0) {
@@ -97,7 +97,7 @@ Map::Map() {
 	do{
 		for (int i = 0; i < 12; i++) {
 			if(!grid[6][i].isEmpty()){
-				adjList.at(grid[6][[i].getID()).clear();
+				adjList.at(grid[6][i].getID()).clear();
 			}
 			grid[7][i] = Node();
 		}
