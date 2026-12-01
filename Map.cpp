@@ -104,7 +104,8 @@ Map::Map() {
 			}
 		}
 
-		while (!grid[7][random].isEmpty()) {
+		while (!grid[7][random].isEmpty() && grid[6][random + 1].isEmpty() && grid[6][random].isEmpty() && grid[6][random - 1].isEmpty()) {
+			//makes sure that there are nodes above for the node to connect with
 			random = rand() % 12;
 		}
 		grid[7][random] = Node(nodeAmount, Rest);
@@ -115,15 +116,16 @@ Map::Map() {
 			if (random + i >= 12) {
 				break;
 			}
-			if (!grid[6][random + i].isEmpty() || 
-				(!grid[7][random - 1].isEmpty() && i != -1) ||
-				(!grid[7][random + 1].isEmpty() && i != 1)) {
+			if (!grid[6][random + i].isEmpty() &&
+				(!grid[7][random - 1].isEmpty() || i != -1) &&
+				(!grid[7][random + 1].isEmpty() || i != 1)) {
 				//makes sure that no intersections occur
 				adjList.at(grid[6][random + i].getID()).push_back(grid[7][random]);
+				grid[7][random].connect
 			}
 		}
 
-		temp.push_back(grid[0][random]);
+		temp.push_back(grid[7][random]);
 		adjList.push_back(temp);
 		temp.clear(); 
 		nodeAmount++;
