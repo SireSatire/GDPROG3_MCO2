@@ -232,6 +232,7 @@ static void checkRoute(routeResult& best, const std::vector<int>& route, int cou
 // collects what the search needs from grid and adjList
 // adjList[i][0] is the node itself (the head of the "linked list") and the rest of it are the nodes it connects to
 void Map::prepareSearch() {
+	
 	int rows = sizeof(grid) / sizeof(grid[0]);
 	int cols = sizeof(grid[0]) / sizeof(grid[0][0]);
 
@@ -244,11 +245,13 @@ void Map::prepareSearch() {
 
 	for (int i = 0; i < rows; i++) {
 		for (int j = 0; j < cols; j++) {
+			
 			if (!grid[i][j].isEmpty()) {
 				int id = grid[i][j].getID();
 				if (id < 0 || id >= nodeAmount) {
 					continue;
 				}
+				
 				[id] = i;
 				colOf[id] = j;
 				typeOf[id] = grid[i][j].getType();
@@ -365,12 +368,12 @@ routeResult Map::bfs(nodeType target, bool maximize) {
 			toVisit.push(extended);
 		}
 	}
-
 	return best;
 }
 
 // prints a route as F(floor)C(column)(type), floor 1 is the first row
 void Map::printRoute(const routeResult& result) const {
+	
 	for (int i = 0; i < (int)result.route.size(); i++) {
 		int id = result.route.at(i);
 		if (i > 0) {
@@ -378,10 +381,12 @@ void Map::printRoute(const routeResult& result) const {
 		}
 		std::cout << "F" << rowOf.at(id) + 1 << "C" << colOf.at(id) + 1 << "(" << typeName(typeOf.at(id)) << ")";
 	}
+	
 	std::cout << std::endl;
 }
 
 void Map::searchObjective(int which) {
+	
 	prepareSearch();
 
 	routeResult dfsResult, bfsResult;
@@ -420,19 +425,29 @@ void Map::searchObjective(int which) {
 }
 
 void Map::mostTreasure(){
+	
 	searchObjective(0);
+	
 }
 void Map::mostMystery(){
+	
 	searchObjective(1);
+	
 }
 void Map::safest(){
+	
 	searchObjective(2);
+	
 }
+
 void Map::dangerous(){
+	
 	searchObjective(3);
+	
 }
 
 void Map::searchAll() {
+	
 	mostTreasure();
 	mostMystery();
 	safest();
