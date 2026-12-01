@@ -16,6 +16,7 @@ class Map{
 	public:
 		Map();
 		int rowNodeAmount(int row);
+		void printMap() const;
 		void printMatrix() const;
 		void printList() const;
 

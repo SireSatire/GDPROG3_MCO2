@@ -2,7 +2,7 @@
 
 #include <random>
 #include <ctime>
-srand(time(NULL));
+
 
 #include <iostream>
 #include "Node.h"
@@ -10,10 +10,11 @@ srand(time(NULL));
 Node::Node() {
 	ID = -1;
 	type = None;
-	isConnected = false;
+	connected = false;
 }
 
 Node::Node(int _id) {
+	srand(time(NULL));
 	ID = _id;
 	int random = rand() % 20;
 
@@ -33,13 +34,13 @@ Node::Node(int _id) {
 		type = Enemy;
 	}
 
-	isConnected = false;
+	connected = false;
 }
 
 Node::Node(int _id, nodeType input) {
 	ID = _id;
 	type = input;
-	isConnected = false;
+	connected = false;
 }
 
 int Node::getID() const{
@@ -71,9 +72,9 @@ void Node::printNode() const{
 }
 
 void Node::connect() {
-	isConnected = true;
+	connected = true;
 }
 
 bool Node::isConnected() {
-	return isConnected;
+	return connected;
 }

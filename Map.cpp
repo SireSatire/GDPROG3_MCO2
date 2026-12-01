@@ -2,7 +2,7 @@
 
 #include <random>
 #include <ctime>
-srand(time(NULL));
+
 
 
 #include <iostream>
@@ -10,6 +10,7 @@ srand(time(NULL));
 #include "Map.h"
 
 Map::Map() {
+	srand(time(NULL));
 	nodeAmount = 0;
 	int random = random = rand() % 12;
 
@@ -44,7 +45,7 @@ Map::Map() {
 				for (int connect = 0; connect < rand() % 3 + 1; connect++) { // and adds up to 3 connections to them, in adjacent columns
 					
 					
-					random += connect;
+					random += connect; //iterates through every adjacent column
 					if (random > j + 1 || random >= 12) {
 						random = j - 1;
 					}
@@ -61,8 +62,7 @@ Map::Map() {
 							grid[i][random] = Node(nodeAmount);
 						}
 
-						adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]);
-						// adds the new connection to the "linked list"
+						adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]); // adds the new connection to the "linked list"
 						temp.push_back(grid[i][random]);
 						grid[i][random].connect();
 						adjList.push_back(temp);
@@ -70,7 +70,7 @@ Map::Map() {
 						nodeAmount++;
 					}
 					else { // otherwise create new connection to existing node, if valid
-						if ((!grid[i - 1][j - 1].isEmpty() && grid[i][j - 1].isConnected() && i > 0) || (!grid[i - 1][j + 1].isEmpty() && grid[i][j + 1].isConnected && i < 11) ||
+						if ((!grid[i - 1][j - 1].isEmpty() && grid[i][j - 1].isConnected() && i > 0) || (!grid[i - 1][j + 1].isEmpty() && grid[i][j + 1].isConnected() && i < 11) ||
 							(grid[i - 1][j].getType() == Treasure || grid[i - 1][j].getType() == Rest || grid[i - 1][j].getType() == Merchant) && grid[i][random].getType() == grid[i - 1][j].getType()) {
 							//makes sure there are no intersecting edges or consecutive treasure, rest, and merchant nodes
 							continue;
@@ -105,14 +105,17 @@ Map::Map() {
 			random = rand() % 12;
 		}
 		grid[7][random] = Node(nodeAmount, Rest);
-		for (int i = -1; i <= 1; i++) { // then finds if there are any nodes on the row above to connect to
+		for (int i = -1; i <= 1; i++) { // then finds all adjacent nodes above it to connect to them
 			if (random + i < 0) {
 				continue;
 			}
 			if (random + i >= 12) {
 				break;
 			}
-			if (!grid[6][random + i].isEmpty()) {
+			if (!grid[6][random + i].isEmpty() || 
+				(!grid[7][random - 1].isEmpty() && i != -1) ||
+				(!grid[7][random + 1].isEmpty() && i != 1)) {
+				//makes sure that no intersections occur
 				adjList.at(grid[6][random + i].getID()).push_back(grid[7][random]);
 			}
 		}
@@ -131,7 +134,7 @@ Map::Map() {
 	}
 	for (int i = 0; i < adjList.size(); i++) { // loops through every "linked list"
 		for (int j = 0; j < adjList.at(i).size(); j++) { //loops through every member of the "linked list", finding their IDs to represent in the adj matrix
-			adjMatrix[adjList.at(i).at(j).getID * nodeAmount + i] = 1;
+			adjMatrix[adjList.at(i).at(j).getID() * nodeAmount + i] = 1;
 		}
 	}
 }
@@ -155,13 +158,28 @@ void Map::printMatrix() const{
 	}
 }
 
+void Map::printMap() const {
+	for (int i = 0; i < 8; i++) {
+		for (int j = 0; j < 12; j++) {
+			if (grid[i][j].isEmpty()) {
+				std::cout << " x ";
+			}
+			else {
+				std::cout << grid[i][j].getID();
+			}
+
+		}
+		std::cout << std::endl;
+	}
+}
+
 void Map::printList() const{
 	for (int i = 0; i < adjList.size(); i++) {
 		for (int j = 0; j < adjList.at(i).size(); j++) {
 			adjList.at(i).at(j).printNode();
 			std::cout << " -> ";
 		}
-		std::cout << "NULL" << endl;
+		std::cout << "NULL" << std::endl;
 	}
 }
 

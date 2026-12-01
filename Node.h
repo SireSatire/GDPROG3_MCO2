@@ -13,7 +13,8 @@ class Node {
 	private:
 		int ID;
 		nodeType type;
-		bool isConnected;
+		bool connected;
+		bool connected;
 	public:
 		Node(); // empty node
 		Node(int _id); // random type of node
