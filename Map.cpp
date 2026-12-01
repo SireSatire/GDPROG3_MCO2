@@ -103,8 +103,8 @@ Map::Map() {
 					break;
 				}
 				if (!grid[6][random + i].isEmpty() &&
-					(!grid[7][random - 1].isEmpty() || i != -1) &&
-					(!grid[7][random + 1].isEmpty() || i != 1)) {
+					(grid[7][random - 1].isEmpty() || i != -1) &&
+					(grid[7][random + 1].isEmpty() || i != 1)) {
 					//makes sure that no intersecting edges occur
 					adjList.at(grid[6][random + i].getID()).push_back(grid[7][random]);
 					grid[7][random].connect();
