@@ -2,6 +2,9 @@
 
 #include <random>
 #include <ctime>
+#include <algorithm> 
+#include <chrono>
+#include <iomanip>
 
 
 
@@ -14,7 +17,7 @@ Map::Map() {
 	nodeAmount = 0;
 	int random = random = rand() % 12;
 
-	for (int i = 0; i < 8; i++) { // first fills the grid with empty nodes
+	for (int i = 0; i < 8; i++) {
 		for (int j = 0; j < 12; j++) {
 			grid[i][j] = Node();
 		}
@@ -183,15 +186,272 @@ void Map::printList() const{
 	}
 }
 
+// ------------------------------ SEARCH ------------------------------
+
+typedef struct {
+	std::vector<int> route; // IDs of the nodes passed so far
+	int count;              // how many nodes of the searched type are on it
+} partialRoute;
+
+const int SEARCH_RUNS = 100; // each search is repeated this many times to get the average runtime
+
+// the four routes we are looking for
+static const char* objectiveName[4] = { "Most Treasure", "Most Mystery", "Safest (fewest Enemy)", "Most Dangerous (most Enemy)" };
+static const nodeType objectiveType[4] = { Treasure, Mystery, Enemy, Enemy }; // type of node that is counted
+static const bool objectiveMax[4] = { true, true, false, true };              // true = as many as possible, false = as few as possible
+
+static const char* typeName(nodeType type) {
+	switch (type) {
+		case Enemy:
+			return "Enemy";
+		case Mystery:
+			return "Mystery";
+		case Treasure:
+			return "Treasure";
+		case Rest:
+			return "Rest";
+		case Merchant:
+			return "Merchant";
+		default:
+			return "None";
+	}
+}
+
+// compares a finished route with the best one so far
+// if the count is the same, the route with the smaller IDs is kept so that DFS and BFS give the same route
+static void checkRoute(routeResult& best, const std::vector<int>& route, int count, bool maximize) {
+	bool better;
+	best.explored++;
+
+	if (best.count == -1) { // first route found
+		better = true;
+	}
+	else if (count != best.count) {
+		better = maximize ? count > best.count : count < best.count;
+	}
+	else {
+		better = route < best.route;
+	}
+
+	if (better) {
+		best.route = route;
+		best.count = count;
+	}
+}
+
+// collects what the search needs from grid and adjList
+// adjList[i][0] is the node itself (the head of the "linked list") and the rest of it are the nodes it connects to
+void Map::prepareSearch() {
+	int rows = sizeof(grid) / sizeof(grid[0]);
+	int cols = sizeof(grid[0]) / sizeof(grid[0][0]);
+
+	rowOf.assign(nodeAmount, -1);
+	colOf.assign(nodeAmount, -1);
+	typeOf.assign(nodeAmount, None);
+	nextNodes.assign(nodeAmount, std::vector<int>());
+	startNodes.clear();
+	lastRow = 0;
+
+	for (int i = 0; i < rows; i++) {
+		for (int j = 0; j < cols; j++) {
+			if (!grid[i][j].isEmpty()) {
+				int id = grid[i][j].getID();
+				if (id < 0 || id >= nodeAmount) {
+					continue;
+				}
+				rowOf[id] = i;
+				colOf[id] = j;
+				typeOf[id] = grid[i][j].getType();
+				if (i == 0) {
+					startNodes.push_back(id);
+				}
+				lastRow = i; // rows are checked from the first to the last so this ends as the last row with nodes
+			}
+		}
+	}
+
+	for (int i = 0; i < (int)adjList.size(); i++) {
+		if (adjList.at(i).empty()) {
+			continue;
+		}
+		int head = adjList.at(i).at(0).getID();
+		if (head < 0 || head >= nodeAmount) {
+			continue;
+		}
+		for (int j = 1; j < (int)adjList.at(i).size(); j++) {
+			int next = adjList.at(i).at(j).getID();
+			if (next < 0 || next >= nodeAmount) {
+				continue;
+			}
+			// the same connection is only counted once
+			if (std::find(nextNodes.at(head).begin(), nextNodes.at(head).end(), next) == nextNodes.at(head).end()) {
+				nextNodes.at(head).push_back(next);
+			}
+		}
+	}
+
+	for (int i = 0; i < nodeAmount; i++) {
+		std::sort(nextNodes.at(i).begin(), nextNodes.at(i).end());
+	}
+}
+
+// depth first search, uses a stack of unfinished routes and checks every route from the first row to the last row
+routeResult Map::dfs(nodeType target, bool maximize) {
+	routeResult best;
+	best.count = -1;
+	best.explored = 0;
+
+	std::stack<partialRoute> toVisit;
+
+	for (int i = (int)startNodes.size() - 1; i >= 0; i--) {
+		partialRoute start;
+		start.route.push_back(startNodes.at(i));
+		start.count = (typeOf.at(startNodes.at(i)) == target) ? 1 : 0;
+		toVisit.push(start);
+	}
+
+	while (!toVisit.empty()) {
+		partialRoute current = toVisit.top();
+		toVisit.pop();
+		int node = current.route.back();
+
+		if (rowOf.at(node) == lastRow) { // reached the end of the map
+			checkRoute(best, current.route, current.count, maximize);
+			continue;
+		}
+
+		for (int i = (int)nextNodes.at(node).size() - 1; i >= 0; i--) { // backwards so the smallest ID is on top of the stack
+			int next = nextNodes.at(node).at(i);
+			if (rowOf.at(next) <= rowOf.at(node)) { // edges only go up
+				continue;
+			}
+			partialRoute extended = current;
+			extended.route.push_back(next);
+			if (typeOf.at(next) == target) {
+				extended.count++;
+			}
+			toVisit.push(extended);
+		}
+	}
+
+	return best;
+}
+
+// breadth first search, same as dfs but uses a queue so the routes grow one row at a time
+routeResult Map::bfs(nodeType target, bool maximize) {
+	routeResult best;
+	best.count = -1;
+	best.explored = 0;
+
+	std::queue<partialRoute> toVisit;
+
+	for (int i = 0; i < (int)startNodes.size(); i++) {
+		partialRoute start;
+		start.route.push_back(startNodes.at(i));
+		start.count = (typeOf.at(startNodes.at(i)) == target) ? 1 : 0;
+		toVisit.push(start);
+	}
+
+	while (!toVisit.empty()) {
+		partialRoute current = toVisit.front();
+		toVisit.pop();
+		int node = current.route.back();
+
+		if (rowOf.at(node) == lastRow) { // reached the end of the map
+			checkRoute(best, current.route, current.count, maximize);
+			continue;
+		}
+
+		for (int i = 0; i < (int)nextNodes.at(node).size(); i++) {
+			int next = nextNodes.at(node).at(i);
+			if (rowOf.at(next) <= rowOf.at(node)) { // edges only go up
+				continue;
+			}
+			partialRoute extended = current;
+			extended.route.push_back(next);
+			if (typeOf.at(next) == target) {
+				extended.count++;
+			}
+			toVisit.push(extended);
+		}
+	}
+
+	return best;
+}
+
+// prints a route as F(floor)C(column)(type), floor 1 is the first row
+void Map::printRoute(const routeResult& result) const {
+	for (int i = 0; i < (int)result.route.size(); i++) {
+		int id = result.route.at(i);
+		if (i > 0) {
+			std::cout << " -> ";
+		}
+		std::cout << "F" << rowOf.at(id) + 1 << "C" << colOf.at(id) + 1 << "(" << typeName(typeOf.at(id)) << ")";
+	}
+	std::cout << std::endl;
+}
+
+void Map::searchObjective(int which) {
+	prepareSearch();
+
+	routeResult dfsResult, bfsResult;
+	volatile int sink = 0; // so the compiler doesn't skip the repeated searches
+
+	auto start = std::chrono::steady_clock::now();
+	for (int run = 0; run < SEARCH_RUNS; run++) {
+		dfsResult = dfs(objectiveType[which], objectiveMax[which]);
+		sink = sink + dfsResult.count;
+	}
+	auto end = std::chrono::steady_clock::now();
+	dfsTime[which] = std::chrono::duration<double, std::milli>(end - start).count() / SEARCH_RUNS;
+
+	start = std::chrono::steady_clock::now();
+	for (int run = 0; run < SEARCH_RUNS; run++) {
+		bfsResult = bfs(objectiveType[which], objectiveMax[which]);
+		sink = sink + bfsResult.count;
+	}
+	end = std::chrono::steady_clock::now();
+	bfsTime[which] = std::chrono::duration<double, std::milli>(end - start).count() / SEARCH_RUNS;
+
+	routesExplored[which] = dfsResult.explored;
+
+	std::cout << objectiveName[which] << " [counting " << typeName(objectiveType[which]) << " nodes]" << std::endl;
+
+	if (dfsResult.count == -1) {
+		std::cout << "  no route from the first row to the last row was found" << std::endl << std::endl;
+		return;
+	}
+
+	std::cout << "  DFS: " << dfsResult.count << " node(s)" << std::endl << "     route: ";
+	printRoute(dfsResult);
+	std::cout << "  BFS: " << bfsResult.count << " node(s)" << std::endl << "     route: ";
+	printRoute(bfsResult);
+	std::cout << "  DFS and BFS agree on the route: " << (dfsResult.route == bfsResult.route ? "True" : "False") << std::endl << std::endl;
+}
+
 void Map::mostTreasure(){
-	//function goes here
+	searchObjective(0);
 }
 void Map::mostMystery(){
-	//function goes here
+	searchObjective(1);
 }
 void Map::safest(){
-	//function goes here
+	searchObjective(2);
 }
 void Map::dangerous(){
-	//function goes here
+	searchObjective(3);
+}
+
+void Map::searchAll() {
+	mostTreasure();
+	mostMystery();
+	safest();
+	dangerous();
+
+	std::cout << "Runtime comparison (average of " << SEARCH_RUNS << " runs, milliseconds)" << std::endl;
+	std::cout << std::left << std::setw(30) << "Route" << std::right << std::setw(12) << "DFS (ms)" << std::setw(12) << "BFS (ms)" << std::setw(18) << "Routes explored" << std::endl;
+	for (int i = 0; i < 4; i++) {
+		std::cout << std::left << std::setw(30) << objectiveName[i] << std::right << std::fixed << std::setprecision(4)
+			<< std::setw(12) << dfsTime[i] << std::setw(12) << bfsTime[i] << std::setw(18) << routesExplored[i] << std::endl;
+	}
 }
