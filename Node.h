@@ -13,14 +13,18 @@ class Node {
 	private:
 		int ID;
 		nodeType type;
+		bool isConnected;
 	public:
 		Node(); // empty node
-		Node(int id); // random type of node
+		Node(int _id); // random type of node
 		Node(int _id, nodeType input); // custom node
 
 		int getID() const;
 		nodeType getType() const;
 		bool isEmpty() const;
 		void printNode() const;
+
+		void connect();
+		bool isConnected();
 
 };

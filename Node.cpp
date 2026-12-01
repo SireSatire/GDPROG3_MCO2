@@ -10,6 +10,7 @@ srand(time(NULL));
 Node::Node() {
 	ID = -1;
 	type = None;
+	isConnected = false;
 }
 
 Node::Node(int _id) {
@@ -32,13 +33,13 @@ Node::Node(int _id) {
 		type = Enemy;
 	}
 
-	next = nullptr;
+	isConnected = false;
 }
 
 Node::Node(int _id, nodeType input) {
 	ID = _id;
 	type = input;
-	next = nullptr;
+	isConnected = false;
 }
 
 int Node::getID() const{
@@ -67,4 +68,12 @@ void Node::printNode() const{
 			std::cout << "Merchant";
 	}
 
+}
+
+void Node::connect() {
+	isConnected = true;
+}
+
+bool Node::isConnected() {
+	return isConnected;
 }
