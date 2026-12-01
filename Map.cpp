@@ -94,42 +94,42 @@ Map::Map() {
 
 	
 	int connectedFinal = 0;
-
-	while(connectedFinal > rowNodeAmount(6)){ //making rest nodes for last row
-		if (rowNodeAmount(7) > 5 || rowNodeAmount(7) < 3) { // if there arent 3-5 nodes in this row then restart
-			for (int i = 0; i < 12; i++) {
-				adjList.at(6).pop_back();
-				grid[7][i] = Node();
-
+	do{
+		for (int i = 0; i < 12; i++) {
+			if(!grid[6][i].isEmpty()){
+				adjList.at(grid[6][[i].getID()).clear();
 			}
+			grid[7][i] = Node();
 		}
-
-		while (!grid[7][random].isEmpty() && grid[6][random + 1].isEmpty() && grid[6][random].isEmpty() && grid[6][random - 1].isEmpty()) {
-			//makes sure that there are nodes above for the node to connect with
-			random = rand() % 12;
+		while(connectedFinal < rowNodeAmount(6)){ //making rest nodes for last row
+			while (!grid[7][random].isEmpty() && grid[6][random + 1].isEmpty() && grid[6][random].isEmpty() && grid[6][random - 1].isEmpty()) {
+				//makes sure that there are nodes above for the node to connect with
+				random = rand() % 12;
+			}
+			grid[7][random] = Node(nodeAmount, Rest);
+			for (int i = -1; i <= 1; i++) { // then finds all adjacent nodes above it to connect to them
+				if (random + i < 0) {
+					continue;
+				}
+				if (random + i >= 12) {
+					break;
+				}
+				if (!grid[6][random + i].isEmpty() &&
+					(!grid[7][random - 1].isEmpty() || i != -1) &&
+					(!grid[7][random + 1].isEmpty() || i != 1)) {
+					//makes sure that no intersecting edges occur
+					adjList.at(grid[6][random + i].getID()).push_back(grid[7][random]);
+					grid[7][random].connect();
+					connectedFinal++;
+				}
+			}
+	
+			temp.push_back(grid[7][random]);
+			adjList.push_back(temp);
+			temp.clear(); 
+			nodeAmount++;
 		}
-		grid[7][random] = Node(nodeAmount, Rest);
-		for (int i = -1; i <= 1; i++) { // then finds all adjacent nodes above it to connect to them
-			if (random + i < 0) {
-				continue;
-			}
-			if (random + i >= 12) {
-				break;
-			}
-			if (!grid[6][random + i].isEmpty() &&
-				(!grid[7][random - 1].isEmpty() || i != -1) &&
-				(!grid[7][random + 1].isEmpty() || i != 1)) {
-				//makes sure that no intersections occur
-				adjList.at(grid[6][random + i].getID()).push_back(grid[7][random]);
-				grid[7][random].connect
-			}
-		}
-
-		temp.push_back(grid[7][random]);
-		adjList.push_back(temp);
-		temp.clear(); 
-		nodeAmount++;
-	}
+	}while(rowNodeAmount(7) > 5 || rowNodeAmount(7) < 3); // if there aren't 3-5 nodes here then restart
 
 	adjMatrix = (int*)malloc(sizeof(int) * nodeAmount * nodeAmount); // creating the adjacency matrix
 	for (int i = 0; i < nodeAmount; i++) {
@@ -261,7 +261,7 @@ void Map::prepareSearch() {
 				if (id < 0 || id >= nodeAmount) {
 					continue;
 				}
-				rowOf[id] = i;
+				[id] = i;
 				colOf[id] = j;
 				typeOf[id] = grid[i][j].getType();
 				if (i == 0) {
