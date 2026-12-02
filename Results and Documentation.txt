@@ -162,3 +162,9 @@ Most Treasure                       0.5901      0.6483                36
 Most Mystery                        0.6073      0.6535                36
 Safest (fewest Enemy)               0.6541      0.6664                36
 Most Dangerous (most Enemy)         0.6482      0.6503                36
+
+
+|           Member        |          Contribution           |
+|-------------------------|---------------------------------|
+| Louis Aquile C. Relleve | DFS and BFS search algorithms. Also helped on all the other files. |
+| Marcus Aurelius Fajardo | Map generation algorithm. Created Node.h. Also helped on all the other files.|
