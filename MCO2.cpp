@@ -9,7 +9,7 @@ using namespace std;
 int main()
 {
 	Map map;
-	cout << "Map (ID, x = no node") << endl;
+	cout << "Map (ID, x = no node)" << endl;
 	map.printMap();
 
 	cout << endl << "Adjacenly list" << endl;
