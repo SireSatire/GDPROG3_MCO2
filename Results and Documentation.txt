@@ -1,1 +1,3 @@
-
+Members: Louis Aquile C. Relleve (S20A), Marcus Aurelius Fajardo (S20A)
+GitHub: 
+Test machine: [CPU, RAM, OS, compiler version]
