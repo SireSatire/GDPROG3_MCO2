@@ -75,44 +75,29 @@ Map::Map() {
 
 	}
 	
-	int connectedFinal = 0;
-	do{
-		for (int i = 0; i < 12; i++) {
-			if(!grid[6][i].isEmpty()){
-				adjList.at(grid[6][i].getID()).clear();
-			}
-			grid[7][i] = Node();
-		}
-		while(connectedFinal < rowNodeAmount(6)){ //making rest nodes for last row
-			while (!grid[7][random].isEmpty() && grid[6][random + 1].isEmpty() && grid[6][random].isEmpty() && grid[6][random - 1].isEmpty()) {
-				//makes sure that there are nodes above for the node to connect with
-				random = rand() % 12;
-			}
-			grid[7][random] = Node(nodeAmount, Rest);
-			for (int i = -1; i <= 1; i++) { // then finds all adjacent nodes above it to connect to them
-				if (random + i < 0) {
-					continue;
-				}
-				if (random + i >= 12) {
-					break;
-				}
-				if (!grid[6][random + i].isEmpty() &&
-					(grid[7][random - 1].isEmpty() || i != -1) &&
-					(grid[7][random + 1].isEmpty() || i != 1)) {
-					//makes sure that no intersecting edges occur
-					adjList.at(grid[6][random + i].getID()).push_back(grid[7][random]);
-					grid[7][random].connect();
-					connectedFinal++;
-				}
-			}
+	//making final rest node
+	int pivot = -1;
 	
-			temp.push_back(grid[7][random]);
+	for (int i = 0; i < 12; i++) { // loops through every space at the bottom, finding an existing node above to make the point below a pivot
+		if (!grid[6][i].isEmpty() && pivot != -1) {
+			pivot = i;
+		}
+		if (i == pivot + 2 ) { // then finds if there are any more nodes to connect to after moving 2 spaces
+			grid[7][i] = Node(nodeAmount, Rest);
+			for (int newConn = -1; newConn <= 1; newConn++) {
+				if (!grid[6][i + newConn].isEmpty() && i + newConn >= 0 && i + newConn < 12) { // then connects every
+					adjList.at(grid[6][i + newConn].getID()).push_back(grid[7][i]);
+				}
+			}
+			pivot = -1;
+			temp.push_back(grid[7][i]);
+			grid[7][i].connect();
 			adjList.push_back(temp);
-			temp.clear(); 
+			temp.clear();
 			nodeAmount++;
 		}
 	}
-	while(rowNodeAmount(7) > 5 || rowNodeAmount(7) < 3); // if there aren't 3-5 nodes here then restart
+
 
 	adjMatrix = (int*)malloc(sizeof(int) * nodeAmount * nodeAmount); // creating the adjacency matrix
 	for (int i = 0; i < nodeAmount; i++) {
