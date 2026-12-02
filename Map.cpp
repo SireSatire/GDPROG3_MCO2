@@ -50,7 +50,6 @@ Map::Map() {
 					if (grid[i][random].isEmpty()) { 
 						grid[i][random] = Node(nodeAmount);
 						while ((grid[i - 1][j].getType() == Treasure || grid[i - 1][j].getType() == Rest || grid[i - 1][j].getType() == Merchant) && grid[i][random].getType() == grid[i - 1][j].getType()) {
-							
 							grid[i][random] = Node(nodeAmount);
 						}
 						adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]); 
@@ -70,16 +69,11 @@ Map::Map() {
 							adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]);
 						}
 					}
-
-					
-
-
 				}
 			}
 		}
 
 	}
-
 	
 	int connectedFinal = 0;
 	do{
@@ -117,7 +111,8 @@ Map::Map() {
 			temp.clear(); 
 			nodeAmount++;
 		}
-	}while(rowNodeAmount(7) > 5 || rowNodeAmount(7) < 3); // if there aren't 3-5 nodes here then restart
+	}
+	while(rowNodeAmount(7) > 5 || rowNodeAmount(7) < 3); // if there aren't 3-5 nodes here then restart
 
 	adjMatrix = (int*)malloc(sizeof(int) * nodeAmount * nodeAmount); // creating the adjacency matrix
 	for (int i = 0; i < nodeAmount; i++) {
@@ -289,7 +284,7 @@ void Map::prepareSearch() {
 }
 
 // depth first search, uses a stack of unfinished routes and checks every route from the first row to the last row
-routeResult Map::searchAll {
+routeResult Map::dfs(nodeType target, bool maximize) {
 	routeResult best;
 	best.count = -1;
 	best.explored = 0;
