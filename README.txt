@@ -62,4 +62,4 @@ Member Contributions
 |           Member        |          Contribution           |
 |-------------------------|---------------------------------|
 | Louis Aquile C. Relleve | DFS and BFS search algorithms. Also helped on all the other files. |
-| Marcus Aurelius Fajardo | Map generation algorithm. Also helped on all the other files. |
+| Marcus Aurelius Fajardo | Map generation algorithm. Created Node.h. Also helped on all the other files.|
