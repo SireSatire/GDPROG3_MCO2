@@ -1,6 +1,6 @@
 Members: Louis Aquile C. Relleve (S20A), Marcus Aurelius Fajardo (S20A)
 GitHub: https://github.com/SireSatire/GDPROG3_MCO2.git
-Test machine: [CPU, RAM, OS, compiler version]
+Test machine: [AMD Ryzen 7 4800H with Radeon Graphics (2.90 GHz), 8GB, 26300.9974, g++]
 
 Output for reference:
 
