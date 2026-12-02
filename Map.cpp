@@ -133,13 +133,12 @@ Map::Map() {
 int Map::rowNodeAmount(int row) {
 	int output = 0;
 	for (int i = 0; i < 12; i++) {
-		if (grid[row][i].isEmpty()) {
+		if (!grid[row][i].isEmpty()) { 
 			output++;
 		}
 	}
 	return output;
 }
-
 void Map::printMatrix() const{
 	for (int i = 0; i < nodeAmount; i++) {
 		for (int j = 0; j < nodeAmount; j++) {
