@@ -1,4 +1,4 @@
-﻿// MCO2.cpp : Defines the entry point for the application.
+// MCO2.cpp : Defines the entry point for the application.
 //
 
 #include <iostream>
@@ -12,13 +12,16 @@ int main()
 	cout << "Map (ID, x = no node)" << endl;
 	map.printMap();
 
-	cout << endl << "Adjacenly list" << endl;
+	cout << endl << "Node types by position" << endl;
+	map.printTypeTable();
+
+	cout << endl << "Adjacency list" << endl;
 	map.printList();
 	
-	cout << endl << "Adjacenly matrix" << endl;
+	cout << endl << "Adjacency matrix" << endl;
 	map.printMatrix();
 	
-	cout << endl << "Routines and runtimes" << endl;
+	cout << endl << "Routes and runtimes" << endl;
 	map.searchAll();
 
 	return 0;
