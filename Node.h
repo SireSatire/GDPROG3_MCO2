@@ -14,7 +14,6 @@ class Node {
 		int ID;
 		nodeType type;
 		bool connected;
-		bool connected;
 	public:
 		Node(); // empty node
 		Node(int _id); // random type of node
