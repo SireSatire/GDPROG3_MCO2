@@ -77,15 +77,17 @@ Map::Map() {
 	
 	//making final rest node
 	int pivot = -1;
-	
+
+	while(rowNodeAmount(7) < 3){ // makes sure there are at least 3 nodes in this row
 	for (int i = 0; i < 12; i++) { // loops through every space at the bottom, finding an existing node above to make the point below a pivot
+		if(grid[7][i + 1].isEmpty() && i + 1 < 12){
 		if (!grid[6][i].isEmpty() && pivot != -1) {
 			pivot = i;
 		}
 		if (i == pivot + 2 ) { // then finds if there are any more nodes to connect to after moving 2 spaces
 			grid[7][i] = Node(nodeAmount, Rest);
 			for (int newConn = -1; newConn <= 1; newConn++) {
-				if (!grid[6][i + newConn].isEmpty() && i + newConn >= 0 && i + newConn < 12) { // then connects every
+				if (!grid[6][i + newConn].isEmpty() && i + newConn >= 0 && i + newConn < 12) { // then connects the nodes from the top, left. and right
 					adjList.at(grid[6][i + newConn].getID()).push_back(grid[7][i]);
 				}
 			}
@@ -96,6 +98,22 @@ Map::Map() {
 			temp.clear();
 			nodeAmount++;
 		}
+		}else{ //it only comes here when it finishes through a loop without reaching 3 total nodes
+			grid[7][i] == Node(nodeAmount, Rest)
+			for(int newConn = -1; newConn <= 0; newConn++){
+				if (!grid[6][i + newConn].isEmpty() && i + newConn >= 0 && i + newConn < 12) { // only connects the nodes from the top and the left
+					adjList.at(grid[6][i + newConn].getID()).push_back(grid[7][i]);
+				}
+			}
+			temp.push_back(grid[7][i]);
+			grid[7][i].connect();
+			adjList.push_back(temp);
+			temp.clear();
+			nodeAmount++;
+			break;
+		}
+		
+	}
 	}
 
 
