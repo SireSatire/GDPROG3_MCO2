@@ -5,117 +5,230 @@
 #include <algorithm> 
 #include <chrono>
 #include <iomanip>
+#include <cstdlib>
 
 #include <iostream>
 
 #include "Map.h"
 
+// ------------------------------ MAP GENERATION ------------------------------
+
+// settings of the map, the number of floors and columns come from the size of grid in Map.h
+static const int FIRST_LAST_MIN = 3; // nodes on the first and last floor
+static const int FIRST_LAST_MAX = 5;
+static const int MID_MIN = 2;        // nodes on the floors in between
+static const int MID_MAX = 8;
+static const int MAX_SPAN = 2;       // how many columns apart an edge can be at most
+
+static const int typeWeight[6] = { 0, 40, 25, 15, 15, 5 }; // chance of None, Enemy, Mystery, Treasure, Rest, Merchant
+
+static char typeSymbol(nodeType type) {
+	switch (type) {
+		case Enemy:
+			return 'E';
+		case Mystery:
+			return '?';
+		case Treasure:
+			return 'T';
+		case Rest:
+			return 'R';
+		case Merchant:
+			return '$';
+		default:
+			return '.';
+	}
+}
+
+// picks n different columns and sorts them
+static std::vector<int> pickColumns(int cols, int n) {
+	std::vector<int> all;
+	for (int i = 0; i < cols; i++) {
+		all.push_back(i);
+	}
+	for (int i = cols - 1; i > 0; i--) {
+		std::swap(all.at(i), all.at(rand() % (i + 1)));
+	}
+	std::vector<int> picked(all.begin(), all.begin() + n);
+	std::sort(picked.begin(), picked.end());
+	return picked;
+}
+
+// random walk from (0,0) to (last,last) through the columns of two floors, every (i,j) it steps on becomes an edge
+// i and j never go back so the edges can't cross, and every node ends up with at least one edge in and one out
+static bool walk(int i, int j, const std::vector<int>& lower, const std::vector<int>& upper, std::vector<std::vector<bool>>& dead, std::vector<std::pair<int, int>>& path) {
+	int moveI[3] = { 1, 1, 0 };
+	int moveJ[3] = { 1, 0, 1 };
+	int order[3] = { 0, 1, 2 };
+
+	path.push_back(std::make_pair(i, j));
+	if (i == (int)lower.size() - 1 && j == (int)upper.size() - 1) {
+		return true;
+	}
+
+	// shuffle the order of the moves
+	for (int k = 2; k > 0; k--) {
+		std::swap(order[k], order[rand() % (k + 1)]);
+	}
+
+	for (int k = 0; k < 3; k++) {
+		int ni = i + moveI[order[k]];
+		int nj = j + moveJ[order[k]];
+		if (ni < (int)lower.size() && nj < (int)upper.size() && !dead.at(ni).at(nj) && std::abs(lower.at(ni) - upper.at(nj)) <= MAX_SPAN) {
+			if (walk(ni, nj, lower, upper, dead, path)) {
+				return true;
+			}
+		}
+	}
+
+	// dead end, go back
+	dead.at(i).at(j) = true;
+	path.pop_back();
+	return false;
+}
+
+// rolls a type of node using the chances, types that are forbidden are skipped
+static nodeType rollType(const bool forbidden[6]) {
+	int total = 0;
+	for (int t = Enemy; t <= Merchant; t++) {
+		if (!forbidden[t]) {
+			total += typeWeight[t];
+		}
+	}
+
+	int roll = rand() % total;
+	for (int t = Enemy; t <= Merchant; t++) {
+		if (!forbidden[t]) {
+			if (roll < typeWeight[t]) {
+				return (nodeType)t;
+			}
+			roll -= typeWeight[t];
+		}
+	}
+	return Enemy;
+}
+
 Map::Map() {
-	srand(time(NULL));
-	nodeAmount = 0;
-	int random = random = rand() % 12;
+	srand((unsigned)time(NULL)); // only called once here, never inside Node
 
-	for (int i = 0; i < 8; i++) {
-		for (int j = 0; j < 12; j++) {
-			grid[i][j] = Node();
-		}
-	}
-	std::vector<Node> temp; 
+	const int rows = sizeof(grid) / sizeof(grid[0]);
+	const int cols = sizeof(grid[0]) / sizeof(grid[0][0]);
 
-	for (int i = 0; i < rand() % 2 + 3; i++) { 
-		while (!grid[0][random].isEmpty()) { 
-			random = rand() % 12;
-		}
-		grid[0][random] = Node(nodeAmount, Enemy);
+	std::vector<Node> temp;
+	bool done = false;
 
-		temp.push_back(grid[0][random]);
-		adjList.push_back(temp);
-		temp.clear();
-		nodeAmount++;
-	}
-	for (int i = 1; i < 7; i++) {
-		for (int j = 0; j < 12; j++) { 
-			if (!grid[i - 1][j].isEmpty()) { 
-				random = rand() % 3 + j - 1;
-				grid[i - 1][j].connect();
-				for (int connect = 0; connect < rand() % 3 + 1; connect++) {
-					random += connect; 
-					if (random > j + 1 || random >= 12) { 
-						random = j - 1;
-					}
-					if (random < 0) {
-						random = 0;
-						connect++;
-					}
-					if (grid[i][random].isEmpty()) { 
-						grid[i][random] = Node(nodeAmount);
-						while ((grid[i - 1][j].getType() == Treasure || grid[i - 1][j].getType() == Rest || grid[i - 1][j].getType() == Merchant) && grid[i][random].getType() == grid[i - 1][j].getType()) {
-							grid[i][random] = Node(nodeAmount);
-						}
-						adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]); 
-						temp.push_back(grid[i][random]);
-						grid[i][random].connect();
-						adjList.push_back(temp);
-						temp.clear();
-						nodeAmount++;
-					}
-					else {
-						if ((!grid[i - 1][j - 1].isEmpty() && grid[i][j - 1].isConnected() && i > 0) || (!grid[i - 1][j + 1].isEmpty() && grid[i][j + 1].isConnected() && i < 11) ||
-							(grid[i - 1][j].getType() == Treasure || grid[i - 1][j].getType() == Rest || grid[i - 1][j].getType() == Merchant) && grid[i][random].getType() == grid[i - 1][j].getType()) {
-							//makes sure there are no intersecting edges or consecutive treasure, rest, and merchant nodes
-							continue;
-						}
-						else {
-							adjList.at(grid[i - 1][j].getID()).push_back(grid[i][random]);
-						}
-					}
-				}
+	while (!done) { // start over if a floor can't be connected to the floor below it
+		bool failed = false;
+
+		nodeAmount = 0;
+		adjList.clear();
+		for (int i = 0; i < rows; i++) {
+			for (int j = 0; j < cols; j++) {
+				grid[i][j] = Node();
 			}
 		}
 
-	}
-	
-	//making final rest node
-	int pivot = -1;
+		// first row, 3-5 enemy nodes, the amount is rolled once
+		int firstRowAmount = rand() % (FIRST_LAST_MAX - FIRST_LAST_MIN + 1) + FIRST_LAST_MIN;
+		std::vector<int> firstCols = pickColumns(cols, firstRowAmount);
 
-	while(rowNodeAmount(7) < 3){ // makes sure there are at least 3 nodes in this row
-	for (int i = 0; i < 12; i++) { // loops through every space at the bottom, finding an existing node above to make the point below a pivot
-		if(grid[7][i + 1].isEmpty() && i + 1 < 12){
-		if (!grid[6][i].isEmpty() && pivot != -1) {
-			pivot = i;
-		}
-		if (i == pivot + 2 ) { // then finds if there are any more nodes to connect to after moving 2 spaces
-			grid[7][i] = Node(nodeAmount, Rest);
-			for (int newConn = -1; newConn <= 1; newConn++) {
-				if (!grid[6][i + newConn].isEmpty() && i + newConn >= 0 && i + newConn < 12) { // then connects the nodes from the top, left. and right
-					adjList.at(grid[6][i + newConn].getID()).push_back(grid[7][i]);
-				}
-			}
-			pivot = -1;
-			temp.push_back(grid[7][i]);
-			grid[7][i].connect();
+		for (int k = 0; k < (int)firstCols.size(); k++) {
+			grid[0][firstCols.at(k)] = Node(nodeAmount, Enemy);
+
+			temp.push_back(grid[0][firstCols.at(k)]);
 			adjList.push_back(temp);
 			temp.clear();
 			nodeAmount++;
 		}
-		}else{ //it only comes here when it finishes through a loop without reaching 3 total nodes
-			grid[7][i] == Node(nodeAmount, Rest)
-			for(int newConn = -1; newConn <= 0; newConn++){
-				if (!grid[6][i + newConn].isEmpty() && i + newConn >= 0 && i + newConn < 12) { // only connects the nodes from the top and the left
-					adjList.at(grid[6][i + newConn].getID()).push_back(grid[7][i]);
+
+		// every other row, the last row is made the same way but with 3-5 rest nodes
+		for (int i = 1; i < rows && !failed; i++) {
+			int minNodes = MID_MIN;
+			int maxNodes = MID_MAX;
+			if (i == rows - 1) {
+				minNodes = FIRST_LAST_MIN;
+				maxNodes = FIRST_LAST_MAX;
+			}
+			if (maxNodes > cols) {
+				maxNodes = cols;
+			}
+
+			// columns of the nodes on the row below
+			std::vector<int> lowerCols;
+			for (int j = 0; j < cols; j++) {
+				if (!grid[i - 1][j].isEmpty()) {
+					lowerCols.push_back(j);
 				}
 			}
-			temp.push_back(grid[7][i]);
-			grid[7][i].connect();
-			adjList.push_back(temp);
-			temp.clear();
-			nodeAmount++;
-			break;
-		}
-		
-	}
-	}
 
+			// choose the columns of this row and connect them to the row below
+			// the connections are made first so that no edges cross, if it doesn't work the columns are chosen again
+			std::vector<int> upperCols;
+			std::vector<std::pair<int, int>> path; // (index in lowerCols, index in upperCols) of every edge
+			bool linked = false;
+
+			for (int tries = 0; tries < 300 && !linked; tries++) {
+				upperCols = pickColumns(cols, rand() % (maxNodes - minNodes + 1) + minNodes);
+				std::vector<std::vector<bool>> dead(lowerCols.size(), std::vector<bool>(upperCols.size(), false));
+				path.clear();
+				if (std::abs(lowerCols.at(0) - upperCols.at(0)) <= MAX_SPAN && walk(0, 0, lowerCols, upperCols, dead, path)) {
+					linked = true;
+				}
+			}
+
+			if (!linked) {
+				failed = true;
+				continue;
+			}
+
+			// make the nodes of this row
+			for (int k = 0; k < (int)upperCols.size(); k++) {
+				nodeType type;
+
+				if (i == rows - 1) {
+					type = Rest; // the last row is all rest
+				}
+				else {
+					bool forbidden[6] = { false, false, false, false, false, false };
+
+					// no Rest, Treasure or Merchant right after the same type
+					for (int p = 0; p < (int)path.size(); p++) {
+						if (path.at(p).second == k) {
+							nodeType parentType = grid[i - 1][lowerCols.at(path.at(p).first)].getType();
+							if (parentType == Treasure || parentType == Rest || parentType == Merchant) {
+								forbidden[parentType] = true;
+							}
+						}
+					}
+					if (i == rows - 2) { // the last row is all rest
+						forbidden[Rest] = true;
+					}
+
+					type = rollType(forbidden);
+				}
+
+				grid[i][upperCols.at(k)] = Node(nodeAmount, type);
+
+				temp.push_back(grid[i][upperCols.at(k)]);
+				adjList.push_back(temp);
+				temp.clear();
+				nodeAmount++;
+			}
+
+			// connect the row below to this row
+			for (int p = 0; p < (int)path.size(); p++) {
+				Node& from = grid[i - 1][lowerCols.at(path.at(p).first)];
+				Node& to = grid[i][upperCols.at(path.at(p).second)];
+
+				adjList.at(from.getID()).push_back(to);
+				from.connect();
+				to.connect();
+			}
+		}
+
+		if (!failed) {
+			done = true;
+		}
+	}
 
 	adjMatrix = (int*)malloc(sizeof(int) * nodeAmount * nodeAmount); // creating the adjacency matrix
 	for (int i = 0; i < nodeAmount; i++) {
@@ -123,8 +236,8 @@ Map::Map() {
 			adjMatrix[j * nodeAmount + i] = 0;
 		}
 	}
-	for (int i = 0; i < adjList.size(); i++) { // loops through every "linked list"
-		for (int j = 0; j < adjList.at(i).size(); j++) { //loops through every member of the "linked list", finding their IDs to represent in the adj matrix
+	for (int i = 0; i < (int)adjList.size(); i++) { // loops through every "linked list"
+		for (int j = 1; j < (int)adjList.at(i).size(); j++) { // skips the first member (the node itself) so there are no self loops
 			adjMatrix[adjList.at(i).at(j).getID() * nodeAmount + i] = 1;
 		}
 	}
@@ -133,12 +246,13 @@ Map::Map() {
 int Map::rowNodeAmount(int row) {
 	int output = 0;
 	for (int i = 0; i < 12; i++) {
-		if (!grid[row][i].isEmpty()) { 
+		if (!grid[row][i].isEmpty()) {
 			output++;
 		}
 	}
 	return output;
 }
+
 void Map::printMatrix() const{
 	for (int i = 0; i < nodeAmount; i++) {
 		for (int j = 0; j < nodeAmount; j++) {
@@ -155,7 +269,7 @@ void Map::printMap() const {
 				std::cout << " x ";
 			}
 			else {
-				std::cout << grid[i][j].getID();
+				std::cout << std::setw(2) << grid[i][j].getID() << " ";
 			}
 
 		}
@@ -170,6 +284,27 @@ void Map::printList() const{
 			std::cout << " -> ";
 		}
 		std::cout << "NULL" << std::endl;
+	}
+}
+
+// table of the type of node at every position, floor 1 is at the bottom
+void Map::printTypeTable() const {
+	int rows = sizeof(grid) / sizeof(grid[0]);
+	int cols = sizeof(grid[0]) / sizeof(grid[0][0]);
+
+	std::cout << "Legend: E = Enemy, ? = Mystery, T = Treasure, R = Rest, $ = Merchant, . = no node" << std::endl;
+	std::cout << "          ";
+	for (int j = 0; j < cols; j++) {
+		std::cout << std::left << std::setw(4) << "C" + std::to_string(j + 1);
+	}
+	std::cout << std::endl;
+
+	for (int i = rows - 1; i >= 0; i--) {
+		std::cout << "Floor " << std::right << std::setw(2) << i + 1 << "  ";
+		for (int j = 0; j < cols; j++) {
+			std::cout << std::left << std::setw(4) << typeSymbol(grid[i][j].getType());
+		}
+		std::cout << std::endl;
 	}
 }
 
@@ -229,7 +364,6 @@ static void checkRoute(routeResult& best, const std::vector<int>& route, int cou
 // collects what the search needs from grid and adjList
 // adjList[i][0] is the node itself (the head of the "linked list") and the rest of it are the nodes it connects to
 void Map::prepareSearch() {
-	
 	int rows = sizeof(grid) / sizeof(grid[0]);
 	int cols = sizeof(grid[0]) / sizeof(grid[0][0]);
 
@@ -242,14 +376,12 @@ void Map::prepareSearch() {
 
 	for (int i = 0; i < rows; i++) {
 		for (int j = 0; j < cols; j++) {
-			
 			if (!grid[i][j].isEmpty()) {
 				int id = grid[i][j].getID();
 				if (id < 0 || id >= nodeAmount) {
 					continue;
 				}
-				
-				rowOf[id] = i;;
+				rowOf[id] = i;
 				colOf[id] = j;
 				typeOf[id] = grid[i][j].getType();
 				if (i == 0) {
@@ -305,14 +437,14 @@ routeResult Map::dfs(nodeType target, bool maximize) {
 		toVisit.pop();
 		int node = current.route.back();
 
-		if (rowOf.at(node) == lastRow) { 
+		if (rowOf.at(node) == lastRow) { // reached the end of the map
 			checkRoute(best, current.route, current.count, maximize);
 			continue;
 		}
 
-		for (int i = (int)nextNodes.at(node).size() - 1; i >= 0; i--) { 
+		for (int i = (int)nextNodes.at(node).size() - 1; i >= 0; i--) { // backwards so the smallest ID is on top of the stack
 			int next = nextNodes.at(node).at(i);
-			if (rowOf.at(next) <= rowOf.at(node)) { 
+			if (rowOf.at(next) <= rowOf.at(node)) { // edges only go up
 				continue;
 			}
 			partialRoute extended = current;
@@ -347,14 +479,14 @@ routeResult Map::bfs(nodeType target, bool maximize) {
 		toVisit.pop();
 		int node = current.route.back();
 
-		if (rowOf.at(node) == lastRow) {
+		if (rowOf.at(node) == lastRow) { // reached the end of the map
 			checkRoute(best, current.route, current.count, maximize);
 			continue;
 		}
 
 		for (int i = 0; i < (int)nextNodes.at(node).size(); i++) {
 			int next = nextNodes.at(node).at(i);
-			if (rowOf.at(next) <= rowOf.at(node)) { 
+			if (rowOf.at(next) <= rowOf.at(node)) { // edges only go up
 				continue;
 			}
 			partialRoute extended = current;
@@ -365,12 +497,12 @@ routeResult Map::bfs(nodeType target, bool maximize) {
 			toVisit.push(extended);
 		}
 	}
+
 	return best;
 }
 
 // prints a route as F(floor)C(column)(type), floor 1 is the first row
 void Map::printRoute(const routeResult& result) const {
-	
 	for (int i = 0; i < (int)result.route.size(); i++) {
 		int id = result.route.at(i);
 		if (i > 0) {
@@ -378,16 +510,14 @@ void Map::printRoute(const routeResult& result) const {
 		}
 		std::cout << "F" << rowOf.at(id) + 1 << "C" << colOf.at(id) + 1 << "(" << typeName(typeOf.at(id)) << ")";
 	}
-	
 	std::cout << std::endl;
 }
 
 void Map::searchObjective(int which) {
-	
 	prepareSearch();
 
 	routeResult dfsResult, bfsResult;
-	volatile int sink = 0; 
+	volatile int sink = 0; // so the compiler doesn't skip the repeated searches
 
 	auto start = std::chrono::steady_clock::now();
 	for (int run = 0; run < SEARCH_RUNS; run++) {
@@ -422,29 +552,19 @@ void Map::searchObjective(int which) {
 }
 
 void Map::mostTreasure(){
-	
 	searchObjective(0);
-	
 }
 void Map::mostMystery(){
-	
 	searchObjective(1);
-	
 }
 void Map::safest(){
-	
 	searchObjective(2);
-	
 }
-
 void Map::dangerous(){
-	
 	searchObjective(3);
-	
 }
 
 void Map::searchAll() {
-	
 	mostTreasure();
 	mostMystery();
 	safest();
