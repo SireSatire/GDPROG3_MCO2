@@ -43,6 +43,7 @@ class Map{
 		void printMap() const;
 		void printMatrix() const;
 		void printList() const;
+		void printTypeTable() const;
 
 		void mostTreasure();
 		void mostMystery(); 
