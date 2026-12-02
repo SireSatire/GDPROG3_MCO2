@@ -247,7 +247,7 @@ void Map::prepareSearch() {
 					continue;
 				}
 				
-				[id] = i;
+				rowOf[id] = i;;
 				colOf[id] = j;
 				typeOf[id] = grid[i][j].getType();
 				if (i == 0) {
