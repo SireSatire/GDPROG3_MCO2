@@ -1,3 +1,164 @@
 Members: Louis Aquile C. Relleve (S20A), Marcus Aurelius Fajardo (S20A)
-GitHub: 
+GitHub: https://github.com/SireSatire/GDPROG3_MCO2.git
 Test machine: [CPU, RAM, OS, compiler version]
+
+Output for reference:
+
+Map (ID, x = no node)
+ 0  x  1  x  x  x  2  3  x  x  4  x
+ x  5  x  x  x  x  x  6  x  7  x  x
+ 8  x  9  x  x  x 10 11 12 13 14  x
+ x 15  x 16  x 17  x 18 19 20 21 22
+23  x  x  x 24  x 25 26 27 28 29 30
+ x 31  x 32  x 33  x  x 34 35 36  x
+ x 37 38  x 39  x 40  x  x 41  x  x
+ x  x 42 43 44 45  x  x  x  x 46  x
+
+Node types by position
+Legend: E = Enemy, ? = Mystery, T = Treasure, R = Rest, $ = Merchant, . = no node
+          C1  C2  C3  C4  C5  C6  C7  C8  C9  C10 C11 C12
+Floor  8  .   .   R   R   R   R   .   .   .   .   R   .
+Floor  7  .   ?   ?   .   E   .   T   .   .   E   .   .
+Floor  6  .   E   .   E   .   E   .   .   $   E   $   .
+Floor  5  ?   .   .   .   E   .   T   ?   ?   E   ?   E
+Floor  4  .   ?   .   ?   .   ?   .   E   ?   E   E   R
+Floor  3  ?   .   ?   .   .   .   T   E   ?   E   E   .
+Floor  2  .   R   .   .   .   .   .   E   .   E   .   .
+Floor  1  E   .   E   .   .   .   E   E   .   .   E   .
+
+Adjacency list
+0,Enemy -> 5,Rest -> NULL
+1,Enemy -> 5,Rest -> NULL
+2,Enemy -> 6,Enemy -> NULL
+3,Enemy -> 6,Enemy -> NULL
+4,Enemy -> 7,Enemy -> NULL
+5,Rest -> 8,Mystery -> 9,Mystery -> NULL
+6,Enemy -> 10,Treasure -> 11,Enemy -> NULL
+7,Enemy -> 12,Mystery -> 13,Enemy -> 14,Enemy -> NULL
+8,Mystery -> 15,Mystery -> NULL
+9,Mystery -> 16,Mystery -> NULL
+10,Treasure -> 17,Mystery -> 18,Enemy -> NULL
+11,Enemy -> 19,Mystery -> NULL
+12,Mystery -> 19,Mystery -> NULL
+13,Enemy -> 19,Mystery -> 20,Enemy -> NULL
+14,Enemy -> 20,Enemy -> 21,Enemy -> 22,Rest -> NULL
+15,Mystery -> 23,Mystery -> NULL
+16,Mystery -> 24,Enemy -> NULL
+17,Mystery -> 25,Treasure -> NULL
+18,Enemy -> 26,Mystery -> NULL
+19,Mystery -> 27,Mystery -> 28,Enemy -> NULL
+20,Enemy -> 28,Enemy -> NULL
+21,Enemy -> 28,Enemy -> NULL
+22,Rest -> 29,Mystery -> 30,Enemy -> NULL
+23,Mystery -> 31,Enemy -> NULL
+24,Enemy -> 32,Enemy -> NULL
+25,Treasure -> 33,Enemy -> NULL
+26,Mystery -> 34,Merchant -> NULL
+27,Mystery -> 35,Enemy -> NULL
+28,Enemy -> 35,Enemy -> 36,Merchant -> NULL
+29,Mystery -> 36,Merchant -> NULL
+30,Enemy -> 36,Merchant -> NULL
+31,Enemy -> 37,Mystery -> 38,Mystery -> NULL
+32,Enemy -> 39,Enemy -> NULL
+33,Enemy -> 39,Enemy -> 40,Treasure -> NULL
+34,Merchant -> 41,Enemy -> NULL
+35,Enemy -> 41,Enemy -> NULL
+36,Merchant -> 41,Enemy -> NULL
+37,Mystery -> 42,Rest -> NULL
+38,Mystery -> 43,Rest -> NULL
+39,Enemy -> 43,Rest -> 44,Rest -> NULL
+40,Treasure -> 45,Rest -> NULL
+41,Enemy -> 46,Rest -> NULL
+42,Rest -> NULL
+43,Rest -> NULL
+44,Rest -> NULL
+45,Rest -> NULL
+46,Rest -> NULL
+
+Adjacency matrix
+0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+
+
+
+Routes and runtimes:
+
+Most Treasure [counting Treasure nodes]
+  DFS: 3 node(s)
+     route: F1C7(Enemy) -> F2C8(Enemy) -> F3C7(Treasure) -> F4C6(Mystery) -> F5C7(Treasure) -> F6C6(Enemy) -> F7C7(Treasure) -> F8C6(Rest)
+  BFS: 3 node(s)
+     route: F1C7(Enemy) -> F2C8(Enemy) -> F3C7(Treasure) -> F4C6(Mystery) -> F5C7(Treasure) -> F6C6(Enemy) -> F7C7(Treasure) -> F8C6(Rest)
+  DFS and BFS agree on the route: True
+
+Most Mystery [counting Mystery nodes]
+  DFS: 4 node(s)
+     route: F1C1(Enemy) -> F2C2(Rest) -> F3C1(Mystery) -> F4C2(Mystery) -> F5C1(Mystery) -> F6C2(Enemy) -> F7C2(Mystery) -> F8C3(Rest)
+  BFS: 4 node(s)
+     route: F1C1(Enemy) -> F2C2(Rest) -> F3C1(Mystery) -> F4C2(Mystery) -> F5C1(Mystery) -> F6C2(Enemy) -> F7C2(Mystery) -> F8C3(Rest)
+  DFS and BFS agree on the route: True
+
+Safest (fewest Enemy) [counting Enemy nodes]
+  DFS: 2 node(s)
+     route: F1C1(Enemy) -> F2C2(Rest) -> F3C1(Mystery) -> F4C2(Mystery) -> F5C1(Mystery) -> F6C2(Enemy) -> F7C2(Mystery) -> F8C3(Rest)
+  BFS: 2 node(s)
+     route: F1C1(Enemy) -> F2C2(Rest) -> F3C1(Mystery) -> F4C2(Mystery) -> F5C1(Mystery) -> F6C2(Enemy) -> F7C2(Mystery) -> F8C3(Rest)
+  DFS and BFS agree on the route: True
+
+Most Dangerous (most Enemy) [counting Enemy nodes]
+  DFS: 7 node(s)
+     route: F1C11(Enemy) -> F2C10(Enemy) -> F3C10(Enemy) -> F4C10(Enemy) -> F5C10(Enemy) -> F6C10(Enemy) -> F7C10(Enemy) -> F8C11(Rest)
+  BFS: 7 node(s)
+     route: F1C11(Enemy) -> F2C10(Enemy) -> F3C10(Enemy) -> F4C10(Enemy) -> F5C10(Enemy) -> F6C10(Enemy) -> F7C10(Enemy) -> F8C11(Rest)
+  DFS and BFS agree on the route: True
+
+Runtime comparison (average of 100 runs, milliseconds)
+Route                             DFS (ms)    BFS (ms)   Routes explored
+Most Treasure                       0.5901      0.6483                36
+Most Mystery                        0.6073      0.6535                36
+Safest (fewest Enemy)               0.6541      0.6664                36
+Most Dangerous (most Enemy)         0.6482      0.6503                36
