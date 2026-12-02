@@ -59,14 +59,19 @@ void Node::printNode() const{
 		switch (type) {
 		case Enemy:
 			std::cout << "Enemy";
+			break;
 		case Mystery:
 			std::cout << "Mystery";
+			break;
 		case Treasure:
 			std::cout << "Treasure";
+			break;
 		case Rest:
 			std::cout << "Rest";
+			break;
 		case Merchant:
 			std::cout << "Merchant";
+			break;
 	}
 
 }
