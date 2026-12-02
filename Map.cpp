@@ -6,36 +6,28 @@
 #include <chrono>
 #include <iomanip>
 #include <cstdlib>
-
 #include <iostream>
-
 #include "Map.h"
 
 // ------------------------------ MAP GENERATION ------------------------------
 
-// settings of the map, the number of floors and columns come from the size of grid in Map.h
-static const int FIRST_LAST_MIN = 3; // nodes on the first and last floor
+// Map config - easy to tweak for gameplay balance
+static const int FIRST_LAST_MIN = 3;
 static const int FIRST_LAST_MAX = 5;
-static const int MID_MIN = 2;        // nodes on the floors in between
+static const int MID_MIN = 2;
 static const int MID_MAX = 8;
-static const int MAX_SPAN = 2;       // how many columns apart an edge can be at most
+static const int MAX_SPAN = 1;
 
-static const int typeWeight[6] = { 0, 40, 25, 15, 15, 5 }; // chance of None, Enemy, Mystery, Treasure, Rest, Merchant
+static const int typeWeight[6] = { 0, 40, 25, 15, 15, 5 };
 
 static char typeSymbol(nodeType type) {
 	switch (type) {
-		case Enemy:
-			return 'E';
-		case Mystery:
-			return '?';
-		case Treasure:
-			return 'T';
-		case Rest:
-			return 'R';
-		case Merchant:
-			return '$';
-		default:
-			return '.';
+		case Enemy: return 'E';
+		case Mystery: return '?';
+		case Treasure: return 'T';
+		case Rest: return 'R';
+		case Merchant: return '$';
+		default: return '.';
 	}
 }
 
@@ -53,36 +45,72 @@ static std::vector<int> pickColumns(int cols, int n) {
 	return picked;
 }
 
-// random walk from (0,0) to (last,last) through the columns of two floors, every (i,j) it steps on becomes an edge
-// i and j never go back so the edges can't cross, and every node ends up with at least one edge in and one out
-static bool walk(int i, int j, const std::vector<int>& lower, const std::vector<int>& upper, std::vector<std::vector<bool>>& dead, std::vector<std::pair<int, int>>& path) {
-	int moveI[3] = { 1, 1, 0 };
-	int moveJ[3] = { 1, 0, 1 };
+// Recursive floor linking with path tracking
+static bool linkFloors(int i, int j, int n, int cols, const std::vector<int>& below, std::vector<int>& above,
+					   std::vector<std::vector<std::vector<bool>>>& dead, std::vector<std::pair<int, int>>& path) {
+	int moveI[3] = { 1, 0, 1 };
+	int moveJ[3] = { 0, 1, 1 };
 	int order[3] = { 0, 1, 2 };
 
 	path.push_back(std::make_pair(i, j));
-	if (i == (int)lower.size() - 1 && j == (int)upper.size() - 1) {
-		return true;
-	}
+	if (i == (int)below.size() - 1 && j == n - 1) return true;
 
-	// shuffle the order of the moves
-	for (int k = 2; k > 0; k--) {
-		std::swap(order[k], order[rand() % (k + 1)]);
-	}
+	// Randomize step order to vary paths
+	for (int k = 2; k > 0; k--) std::swap(order[k], order[rand() % (k + 1)]);
 
 	for (int k = 0; k < 3; k++) {
 		int ni = i + moveI[order[k]];
 		int nj = j + moveJ[order[k]];
-		if (ni < (int)lower.size() && nj < (int)upper.size() && !dead.at(ni).at(nj) && std::abs(lower.at(ni) - upper.at(nj)) <= MAX_SPAN) {
-			if (walk(ni, nj, lower, upper, dead, path)) {
-				return true;
+		if (ni >= (int)below.size() || nj >= n) continue;
+
+		// Same column above - connect to next node below
+		if (nj == j) {
+			if (std::abs(below.at(ni) - above.at(j)) <= MAX_SPAN && !dead.at(ni).at(nj).at(above.at(j))) {
+				if (linkFloors(ni, nj, n, cols, below, above, dead, path)) return true;
+			}
+		} else {
+			// New column above - must be right of last one and within span
+			std::vector<int> choices;
+			for (int c = below.at(ni) - MAX_SPAN; c <= below.at(ni) + MAX_SPAN; c++) {
+				if (c >= 0 && c < cols && c > above.at(j)) choices.push_back(c);
+			}
+			for (int x = (int)choices.size() - 1; x > 0; x--) std::swap(choices.at(x), choices.at(rand() % (x + 1)));
+			for (int x = 0; x < (int)choices.size(); x++) {
+				if (dead.at(ni).at(nj).at(choices.at(x))) continue;
+				above.push_back(choices.at(x));
+				if (linkFloors(ni, nj, n, cols, below, above, dead, path)) return true;
+				above.pop_back();
 			}
 		}
 	}
 
-	// dead end, go back
-	dead.at(i).at(j) = true;
+	dead.at(i).at(j).at(above.at(j)) = true;
 	path.pop_back();
+	return false;
+}
+
+// makes a floor of n nodes on top of the floor with the columns in lower, returns false if it can't be done
+static bool connectFloors(const std::vector<int>& lower, int n, int cols, std::vector<int>& upper, std::vector<std::pair<int, int>>& path) {
+	std::vector<std::vector<std::vector<bool>>> dead(lower.size(), std::vector<std::vector<bool>>(n, std::vector<bool>(cols, false)));
+	std::vector<int> firstChoices;
+
+	for (int c = lower.at(0) - MAX_SPAN; c <= lower.at(0) + MAX_SPAN; c++) {
+		if (c >= 0 && c < cols) {
+			firstChoices.push_back(c);
+		}
+	}
+	for (int x = (int)firstChoices.size() - 1; x > 0; x--) {
+		std::swap(firstChoices.at(x), firstChoices.at(rand() % (x + 1)));
+	}
+
+	for (int x = 0; x < (int)firstChoices.size(); x++) {
+		upper.clear();
+		path.clear();
+		upper.push_back(firstChoices.at(x));
+		if (linkFloors(0, 0, n, cols, lower, upper, dead, path)) {
+			return true;
+		}
+	}
 	return false;
 }
 
@@ -167,10 +195,8 @@ Map::Map() {
 			bool linked = false;
 
 			for (int tries = 0; tries < 300 && !linked; tries++) {
-				upperCols = pickColumns(cols, rand() % (maxNodes - minNodes + 1) + minNodes);
-				std::vector<std::vector<bool>> dead(lowerCols.size(), std::vector<bool>(upperCols.size(), false));
-				path.clear();
-				if (std::abs(lowerCols.at(0) - upperCols.at(0)) <= MAX_SPAN && walk(0, 0, lowerCols, upperCols, dead, path)) {
+				int n = rand() % (maxNodes - minNodes + 1) + minNodes;
+				if (connectFloors(lowerCols, n, cols, upperCols, path)) {
 					linked = true;
 				}
 			}
@@ -311,49 +337,40 @@ void Map::printTypeTable() const {
 // ------------------------------ SEARCH ------------------------------
 
 typedef struct {
-	std::vector<int> route; // IDs of the nodes passed so far
-	int count;              // how many nodes of the searched type are on it
+	std::vector<int> route;
+	int count;
 } partialRoute;
 
-const int SEARCH_RUNS = 100; // each search is repeated this many times to get the average runtime
+const int SEARCH_RUNS = 100;
 
-// the four routes we are looking for
 static const char* objectiveName[4] = { "Most Treasure", "Most Mystery", "Safest (fewest Enemy)", "Most Dangerous (most Enemy)" };
-static const nodeType objectiveType[4] = { Treasure, Mystery, Enemy, Enemy }; // type of node that is counted
-static const bool objectiveMax[4] = { true, true, false, true };              // true = as many as possible, false = as few as possible
+static const nodeType objectiveType[4] = { Treasure, Mystery, Enemy, Enemy };
+static const bool objectiveMax[4] = { true, true, false, true };
 
 static const char* typeName(nodeType type) {
 	switch (type) {
-		case Enemy:
+		case Enemy: 
 			return "Enemy";
-		case Mystery:
+		case Mystery: 
 			return "Mystery";
-		case Treasure:
+		case Treasure: 
 			return "Treasure";
-		case Rest:
+		case Rest: 
 			return "Rest";
-		case Merchant:
+		case Merchant: 
 			return "Merchant";
-		default:
+		default: 
 			return "None";
 	}
 }
 
-// compares a finished route with the best one so far
-// if the count is the same, the route with the smaller IDs is kept so that DFS and BFS give the same route
 static void checkRoute(routeResult& best, const std::vector<int>& route, int count, bool maximize) {
 	bool better;
 	best.explored++;
 
-	if (best.count == -1) { // first route found
-		better = true;
-	}
-	else if (count != best.count) {
-		better = maximize ? count > best.count : count < best.count;
-	}
-	else {
-		better = route < best.route;
-	}
+	if (best.count == -1) better = true;
+	else if (count != best.count) better = maximize ? count > best.count : count < best.count;
+	else better = route < best.route;
 
 	if (better) {
 		best.route = route;
@@ -361,8 +378,6 @@ static void checkRoute(routeResult& best, const std::vector<int>& route, int cou
 	}
 }
 
-// collects what the search needs from grid and adjList
-// adjList[i][0] is the node itself (the head of the "linked list") and the rest of it are the nodes it connects to
 void Map::prepareSearch() {
 	int rows = sizeof(grid) / sizeof(grid[0]);
 	int cols = sizeof(grid[0]) / sizeof(grid[0][0]);
@@ -378,43 +393,28 @@ void Map::prepareSearch() {
 		for (int j = 0; j < cols; j++) {
 			if (!grid[i][j].isEmpty()) {
 				int id = grid[i][j].getID();
-				if (id < 0 || id >= nodeAmount) {
-					continue;
-				}
-				rowOf[id] = i;
-				colOf[id] = j;
-				typeOf[id] = grid[i][j].getType();
-				if (i == 0) {
-					startNodes.push_back(id);
-				}
-				lastRow = i; // rows are checked from the first to the last so this ends as the last row with nodes
+				if (id < 0 || id >= nodeAmount) continue;
+				rowOf[id] = i; colOf[id] = j; typeOf[id] = grid[i][j].getType();
+				if (i == 0) startNodes.push_back(id);
+				lastRow = i;
 			}
 		}
 	}
 
 	for (int i = 0; i < (int)adjList.size(); i++) {
-		if (adjList.at(i).empty()) {
-			continue;
-		}
+		if (adjList.at(i).empty()) continue;
 		int head = adjList.at(i).at(0).getID();
-		if (head < 0 || head >= nodeAmount) {
-			continue;
-		}
+		if (head < 0 || head >= nodeAmount) continue;
 		for (int j = 1; j < (int)adjList.at(i).size(); j++) {
 			int next = adjList.at(i).at(j).getID();
-			if (next < 0 || next >= nodeAmount) {
-				continue;
-			}
-			// the same connection is only counted once
+			if (next < 0 || next >= nodeAmount) continue;
 			if (std::find(nextNodes.at(head).begin(), nextNodes.at(head).end(), next) == nextNodes.at(head).end()) {
 				nextNodes.at(head).push_back(next);
 			}
 		}
 	}
 
-	for (int i = 0; i < nodeAmount; i++) {
-		std::sort(nextNodes.at(i).begin(), nextNodes.at(i).end());
-	}
+	for (int i = 0; i < nodeAmount; i++) std::sort(nextNodes.at(i).begin(), nextNodes.at(i).end());
 }
 
 // depth first search, uses a stack of unfinished routes and checks every route from the first row to the last row
