@@ -20,4 +20,6 @@ int main()
 	
 	cout << endl << "Routines and runtimes" << endl;
 	map.searchAll();
+
+	return 0;
 }
